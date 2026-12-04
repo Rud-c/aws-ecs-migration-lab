@@ -1,0 +1,13 @@
+# Line endings are fixed here so they no longer depend on each clone's core.autocrlf.
+# Matches .editorconfig: LF everywhere, CRLF for PowerShell.
+* text=auto eol=lf
+*.ps1  text eol=crlf
+*.psm1 text eol=crlf
+*.psd1 text eol=crlf
+
+# Binary assets (screenshots, exported diagrams)
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
+*.zip binary

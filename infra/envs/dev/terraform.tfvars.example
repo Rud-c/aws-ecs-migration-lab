@@ -1,0 +1,12 @@
+# Copy to terraform.tfvars (git-ignored) and fill in real values.
+# Variables are declared as the phases that use them are built.
+
+lab_mode     = true  # smallest sizes, 1 NAT GW, 1-day log retention, no deletion protection
+rds_multi_az = false # set true for resilience-test sessions (Phase 10); adds ~15-25 min to bring-up
+
+# Phase 2 - modules/budgets
+budget_limit_usd   = 50
+budget_alert_email = "you@example.com"
+
+# Phase 5/9 - delegated subdomain (hosted zone itself lives in infra/bootstrap)
+domain = "lab.example.com"

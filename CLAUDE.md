@@ -34,10 +34,14 @@ non-obvious design choices; skip explanations of basics.
   - Use `;` or separate lines, not `&&` chaining in docs aimed at Windows PowerShell 5.1.
   - Helper scripts go in `scripts/*.ps1`. Do not add bash-only scripts unless also providing a `.ps1`.
   - Paths in docs use forward slashes inside Terraform/Docker, backslashes only in PowerShell examples.
-- **Tools:** Git, Docker Desktop (WSL2 backend), AWS CLI v2, Terraform >= 1.10, Python 3.12, Node 20+ (for Claude Code), k6, GitHub CLI.
+- **Tools:** Git, Docker Desktop (WSL2 backend), AWS CLI v2, Terraform 1.17.x (modules pin `required_version = ">= 1.11"`,
+  the first release where S3 native locking is GA), Python 3.12, Node 20+ (for Claude Code), k6, GitHub CLI,
+  tflint, Trivy, pre-commit 4.x, checkov 3.4.x (via pipx — see the invocation note in §4).
 - **AWS:** single sandbox account, region `us-east-1`, profile name `cloudlift-dev` (IAM Identity Center / SSO).
   Always pass `--profile cloudlift-dev` or rely on `$env:AWS_PROFILE = "cloudlift-dev"`.
 - **Terraform state:** S3 backend with native lockfile (`use_lockfile = true`), bucket created by `infra/bootstrap`.
+- **DNS:** delegated subdomain `lab.cheonwitech.com`; parent zone stays at the human's registrar (4 NS records added there
+  by hand). The Route 53 hosted zone lives in `infra/bootstrap` so `destroy.ps1` never changes its NS set.
 
 ## 3. Repository layout (target)
 
@@ -53,16 +57,21 @@ docs/
   adr/                        # Architecture Decision Records (NNNN-title.md)
   runbooks/                   # data-migration, cutover, rollback, az-failure, teardown
   diagrams/                   # architecture.mmd (+ exported PNG)
+  img/                        # showcase screenshots (filenames in SHOWCASE.md §1)
+  results.md                  # measured NFR results (Phase 10)
 app/
   legacy/                     # "before" state: docker-compose.yml (api + worker + postgres + nginx)
   api/                        # FastAPI service: auctions, bids, users, health  (runs on Fargate)
   worker/                     # bid-settlement + cron jobs                         (runs on ECS EC2 capacity)
-  web/                        # minimal static front end served by api or S3
+  web/                        # minimal static front end served by api at /
+  migrate/                    # one-off image: pg_restore into RDS + reconcile.sql; also runs Alembic pre-deploy
 lambdas/
   rewards/                    # SaaS pay tier — loyalty points
   revenue/                    # SaaS pay tier — revenue reports
+  codedeploy_hook/            # AfterAllowTestTraffic smoke checks against :8443
 infra/
-  bootstrap/                  # state bucket, KMS key for state, GitHub OIDC provider + deploy role
+  bootstrap/                  # state bucket, KMS key for state, Route 53 hosted zone, GitHub OIDC provider,
+                              # github-deploy role (main only) + github-plan role (PRs, read-only)
   modules/                    # network, security, kms, s3, rds, ecr, ecs_cluster, ecs_service,
                               # alb, waf, cognito, apigw_lambda, observability, dns, codedeploy, budgets
   envs/dev/                   # root module wiring modules together; terraform.tfvars.example
@@ -83,8 +92,12 @@ pytest -q app/api/tests
 ruff check app lambdas ; ruff format app lambdas
 terraform -chdir=infra/envs/dev fmt -recursive
 terraform -chdir=infra/envs/dev validate
-tflint --chdir infra/envs/dev
-checkov -d infra --quiet
+tflint --init ; tflint --recursive                    # config in .tflint.hcl (aws ruleset pinned)
+pre-commit run --all-files                            # ruff, terraform fmt, tflint, checkov, gitleaks, EOF
+
+# checkov: the pipx launcher (checkov.exe) is broken on this workstation — call the venv's python directly,
+# or rely on the pre-commit hook (which uses its own venv).
+& "C:\Users\rudri\AppData\Local\pipx\pipx\venvs\checkov\Scripts\python.exe" -m checkov.main -d infra --quiet
 
 # infra
 terraform -chdir=infra/envs/dev init
@@ -107,6 +120,10 @@ k6 run tests/load/bids.js
 2. **Cost awareness.** NAT Gateway, ALB, RDS Multi-AZ, WAF and EC2 bill by the hour. Every phase that adds
    such a resource must state it. Support `var.lab_mode = true` (default) which picks the smallest sizes,
    a single NAT Gateway, 1-day log retention, and `deletion_protection = false` so the stack tears down cleanly.
+   Lab mode also sets: S3 `force_destroy = true`, Secrets Manager `recovery_window_in_days = 0`, KMS 7-day
+   deletion window, no ECS managed termination protection, and every log group pre-created in Terraform.
+   `var.rds_multi_az` (default `false`) is separate from lab mode; turn it on for resilience sessions.
+   Monthly AWS Budget: **$50** (`modules/budgets` is the source of truth; alert email lives only in the untracked tfvars).
    Remind the human to run `./scripts/destroy.ps1` at the end of each working session.
 3. **No secrets in Git.** No access keys anywhere. DB credentials live in Secrets Manager (RDS-managed master
    password). `.env`, `*.tfvars` (except `*.tfvars.example`), `*.tfstate*`, `tfplan` are git-ignored.

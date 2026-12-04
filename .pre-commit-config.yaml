@@ -1,0 +1,52 @@
+# Install once per clone:   pre-commit install
+# Run everything manually:  pre-commit run --all-files
+# Bump pinned revisions:    pre-commit autoupdate
+#
+# Terraform hooks are local `language: system` hooks rather than antonbabenko/pre-commit-terraform,
+# whose bash-script hooks are unreliable on Windows. They call terraform/tflint from PATH.
+# Checkov runs from its official hook in a pre-commit-managed venv, which also sidesteps the
+# broken pipx launcher on this workstation (see CLAUDE.md §4).
+
+default_install_hook_types: [pre-commit]
+fail_fast: false
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: end-of-file-fixer
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: terraform_fmt
+        name: terraform fmt
+        entry: terraform fmt
+        language: system
+        files: \.(tf|tfvars)$
+        exclude: \.terraform/
+      - id: terraform_tflint
+        name: tflint
+        entry: tflint --recursive
+        language: system
+        files: \.tf$
+        exclude: \.terraform/
+        pass_filenames: false
+        require_serial: true
+
+  - repo: https://github.com/bridgecrewio/checkov
+    rev: 3.4.14
+    hooks:
+      - id: checkov
+        args: [--quiet, --compact, --framework, terraform, dockerfile, github_actions, secrets]
+
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.0
+    hooks:
+      - id: gitleaks
