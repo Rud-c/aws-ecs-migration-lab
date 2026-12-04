@@ -1,0 +1,38 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(terraform fmt:*)",
+      "Bash(terraform validate:*)",
+      "Bash(terraform init:*)",
+      "Bash(terraform plan:*)",
+      "Bash(terraform show:*)",
+      "Bash(terraform output:*)",
+      "Bash(tflint:*)",
+      "Bash(checkov:*)",
+      "Bash(ruff:*)",
+      "Bash(pytest:*)",
+      "Bash(docker build:*)",
+      "Bash(docker compose:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(aws sts get-caller-identity:*)"
+    ],
+    "ask": [
+      "Bash(terraform apply:*)",
+      "Bash(terraform destroy:*)",
+      "Bash(terraform state:*)",
+      "Bash(aws:*)",
+      "Bash(git push:*)",
+      "Bash(git commit:*)"
+    ],
+    "deny": [
+      "Bash(terraform apply -auto-approve:*)",
+      "Bash(terraform destroy -auto-approve:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./**/*.tfstate)",
+      "Read(~/.aws/credentials)"
+    ]
+  }
+}

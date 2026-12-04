@@ -1,0 +1,37 @@
+﻿=== git --version
+git version 2.56.1.windows.1
+=== docker version
+Client: Docker Engine - Community
+ Version:           29.10.1
+ API version:       1.57
+ Go version:        go1.27.4
+ Git commit:        c48360f
+ Built:             Tue Nov 24 19:49:13 2026
+ OS/Arch:           windows/amd64
+ Context:           default
+=== aws --version
+aws-cli/2.43.2 Python/3.14.10 Windows/11 exe/AMD64
+=== terraform version
+Terraform v1.10.0
+on windows_amd64
+
+Your version of Terraform is out of date! The latest version
+is 1.17.3. You can update by downloading from https://www.terraform.io/downloads.html
+=== python --version
+Python 3.12.10
+=== node --version
+v26.14.0
+=== gh --version
+gh version 2.106.0 (2026-11-25)
+https://github.com/cli/cli/releases/tag/v2.106.0
+=== k6 version
+k6.exe v2.4.0 (commit/dd9395906d, go1.26.11, windows/amd64)
+=== trivy --version
+Version: 0.77.0
+=== checkov --version
+3.1.47
+=== tflint --version
+TFLint version 0.66.0
++ ruleset.terraform (0.17.0-bundled)
+=== claude --version
+2.1.322 (Claude Code)
