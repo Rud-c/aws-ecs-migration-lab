@@ -64,6 +64,10 @@ Add `$env:AWS_PROFILE = "cloudlift-dev"` to your PowerShell profile (`notepad $P
 - EC2 On-Demand Standard vCPUs ≥ 8
 - Elastic IPs ≥ 2 (NAT Gateways)
 - Fargate On-Demand vCPU ≥ 6
+- Lambda concurrent executions (`L-B99A9384`) — new accounts are often 10; reserved concurrency needs ≥ 105
+- CloudFront — new accounts may need AWS verification before creating a distribution
+
+`./scripts/preflight.ps1` (Phase 2) checks all of these read-only.
 
 `aws service-quotas list-service-quotas --service-code ec2 --query "Quotas[?contains(QuotaName,'Standard')]"`
 
